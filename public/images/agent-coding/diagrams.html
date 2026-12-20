@@ -1,0 +1,70 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Agent Coding 流程圖</title><style>body{margin:0;background:#f8fafc;font-family:system-ui}main{max-width:980px;margin:32px auto;padding:0 20px}svg{display:block;width:100%;height:auto;margin:24px 0}</style><main><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 1044" role="img" aria-labelledby="title desc">
+<title id="title">Agent Coding：誰負責什麼？</title><desc id="desc">入口 → 上下文 → 執行 → 驗證 → 交接</desc>
+<defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10Z" fill="#64748b"/></marker></defs>
+<rect width="760" height="1044" rx="16" fill="#f8fafc"/>
+<g font-family="system-ui, sans-serif" fill="#172033">
+<text x="40" y="53" font-size="28" font-weight="700">Agent Coding：誰負責什麼？</text>
+<text x="40" y="88" font-size="19" fill="#475569">入口 → 上下文 → 執行 → 驗證 → 交接</text>
+<path d="M380 216 V244" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M380 338 V366" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M380 460 V488" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M380 582 V610" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M380 704 V732" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M380 826 V854" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="100" y="124" width="560" height="92" rx="12" fill="#dbeafe" stroke="#94a3b8"/>
+<text x="128" y="159" font-size="24" font-weight="650">Command／使用者請求</text>
+<text x="128" y="191" font-size="19">選擇現在要做的任務；不是每次都需要斜線指令</text>
+<rect x="100" y="246" width="560" height="92" rx="12" fill="#ccfbf1" stroke="#94a3b8"/>
+<text x="128" y="281" font-size="24" font-weight="650">Rules ＋ Context ＋ Memory</text>
+<text x="128" y="313" font-size="19">工作約定、任務背景、已驗證的歷史經驗</text>
+<rect x="100" y="368" width="560" height="92" rx="12" fill="#e0e7ff" stroke="#94a3b8"/>
+<text x="128" y="403" font-size="24" font-weight="650">Skill</text>
+<text x="128" y="435" font-size="19">需要時載入這類任務的流程、參考資料與腳本</text>
+<rect x="100" y="490" width="560" height="92" rx="12" fill="#e0e7ff" stroke="#94a3b8"/>
+<text x="128" y="525" font-size="24" font-weight="650">Agent 使用工具</text>
+<text x="128" y="557" font-size="19">實作與檢查；Hooks 在適用事件前後觸發</text>
+<rect x="100" y="612" width="560" height="92" rx="12" fill="#fef3c7" stroke="#94a3b8"/>
+<text x="128" y="647" font-size="24" font-weight="650">Hook：即時回饋</text>
+<text x="128" y="679" font-size="19">處理快速檢查；能否阻擋依事件與協定而定</text>
+<rect x="100" y="734" width="560" height="92" rx="12" fill="#fef3c7" stroke="#94a3b8"/>
+<text x="128" y="769" font-size="24" font-weight="650">CI：提交後的獨立驗證</text>
+<text x="128" y="801" font-size="19">共用腳本、測試與建置；必要時搭配人工 review</text>
+<rect x="100" y="856" width="560" height="92" rx="12" fill="#ccfbf1" stroke="#94a3b8"/>
+<text x="128" y="891" font-size="24" font-weight="650">Progress ＋ 經驗整理</text>
+<text x="128" y="923" font-size="19">保存接手狀態；只把可重用的已驗證經驗入記憶</text>
+</g></svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 1044" role="img" aria-labelledby="title2 desc2">
+<title id="title2">訂閱功能：從需求到可交付</title><desc id="desc2">需求與驗收先對齊，驗證結果再回饋到實作</desc>
+<defs><marker id="arrow2" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10Z" fill="#64748b"/></marker></defs>
+<rect width="760" height="1044" rx="16" fill="#f8fafc"/>
+<g font-family="system-ui, sans-serif" fill="#172033">
+<text x="40" y="53" font-size="28" font-weight="700">訂閱功能：從需求到可交付</text>
+<text x="40" y="88" font-size="19" fill="#475569">需求與驗收先對齊，驗證結果再回饋到實作</text>
+<path d="M380 216 V244" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#arrow2)"/>
+<path d="M380 338 V366" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#arrow2)"/>
+<path d="M380 460 V488" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#arrow2)"/>
+<path d="M380 582 V610" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#arrow2)"/>
+<path d="M380 704 V732" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#arrow2)"/>
+<path d="M380 826 V854" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#arrow2)"/>
+<path d="M660 780 H710 V535 H664" fill="none" stroke="#a16207" stroke-width="2" marker-end="url(#arrow2)"/>
+<rect x="100" y="124" width="560" height="92" rx="12" fill="#ccfbf1" stroke="#94a3b8"/>
+<text x="128" y="159" font-size="24" font-weight="650">01 讀取規則與背景</text>
+<text x="128" y="191" font-size="19">AGENTS.md ＋ 訂閱 CONTEXT.md</text>
+<rect x="100" y="246" width="560" height="92" rx="12" fill="#dbeafe" stroke="#94a3b8"/>
+<text x="128" y="281" font-size="24" font-weight="650">02 確認缺少的產品決策</text>
+<text x="128" y="313" font-size="19">例如：降級何時生效？不要把猜測當成事實</text>
+<rect x="100" y="368" width="560" height="92" rx="12" fill="#e0e7ff" stroke="#94a3b8"/>
+<text x="128" y="403" font-size="24" font-weight="650">03 建立計畫與驗收條件</text>
+<text x="128" y="435" font-size="19">PLAN.md：組織權限、付款狀態、重複事件</text>
+<rect x="100" y="490" width="560" height="92" rx="12" fill="#e0e7ff" stroke="#94a3b8"/>
+<text x="128" y="525" font-size="24" font-weight="650">04 實作與審查</text>
+<text x="128" y="557" font-size="19">按需使用 Skill；修改 Go API 與 React 頁面</text>
+<rect x="100" y="612" width="560" height="92" rx="12" fill="#fef3c7" stroke="#94a3b8"/>
+<text x="128" y="647" font-size="24" font-weight="650">05 Hooks 提供快速回饋</text>
+<text x="128" y="679" font-size="19">工具事件觸發檢查；不等於完整驗收</text>
+<rect x="100" y="734" width="560" height="92" rx="12" fill="#fef3c7" stroke="#94a3b8"/>
+<text x="128" y="769" font-size="24" font-weight="650">06 CI 與必要的人工驗收</text>
+<text x="128" y="801" font-size="19">失敗就回到實作修正；通過才進入交付</text>
+<rect x="100" y="856" width="560" height="92" rx="12" fill="#ccfbf1" stroke="#94a3b8"/>
+<text x="128" y="891" font-size="24" font-weight="650">07 更新進度與長期記憶</text>
+<text x="128" y="923" font-size="19">PROGRESS.md 記狀態；Memory 留查證後的經驗</text>
+</g></svg></main></html>
