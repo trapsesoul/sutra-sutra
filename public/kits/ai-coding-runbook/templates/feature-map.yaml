@@ -1,0 +1,21 @@
+# Feature map：讓代理不必猜入口。
+# 這是描述格式，仍須由 Playwright 或專案工具實際執行。
+# 只填入已確認存在的路由與 fixture；不確定的留空並標 TODO。
+
+features:
+  example-feature:            # 改成實際功能名稱
+    spec: docs/specs/example-feature.md
+    route: /path/to/page
+    fixture: <登入身分與種子資料的名稱>
+    actions:
+      - <使用者操作步驟>
+    expected:
+      - <畫面可觀察結果>
+      - <資料層可查證結果>
+    failure_cases:
+      - <明確拒絕：無效輸入>
+      - <結果未確認：後端已提交但回應遺失>
+      - <重試同一筆操作>
+    tests:
+      e2e: <測試檔路徑>
+      integration: <測試檔路徑>

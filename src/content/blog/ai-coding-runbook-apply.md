@@ -1,0 +1,169 @@
+---
+title: "AI Coding Runbook・套用篇：一行指令裝進現有專案"
+description: "把 AI Coding Runbook 系列四篇整理成可安裝的指令套件：盤點現況、補齊檢查入口、審查交易與提交流程、獨立審查 PR，再把重複的提醒變成機器檢查。"
+pubDate: 2026-12-23
+tags: ["ai", "agent", "workflow", "go", "react", "runbook"]
+---
+
+[總篇](/sutra-sutra/posts/ai-coding-runbook-go-react/)、[Go 深入篇](/sutra-sutra/posts/ai-coding-runbook-go-deep-dive/)、[React 深入篇](/sutra-sutra/posts/ai-coding-runbook-react-deep-dive/)與 [PR 審查篇](/sutra-sutra/posts/ai-coding-runbook-pr-review/)講的是做法。這篇把它們變成可以裝進**現有專案**的東西：七個代理指令與五份樣板。
+
+先說清楚它是什麼：
+
+- 它**不是**會自動改好專案的腳本。每個專案的目錄、工具鏈與 CI 都不同，直接覆蓋只會製造第二套平行設定。
+- 安裝指令只做一件事：把指令檔與樣板放進專案。真正的設置與調校，由你的 AI 代理依指令檔讀懂專案後逐項進行，每一步都有驗證與停止條件。
+
+**驗證界線：**安裝器已在測試用的 Git 專案實際跑過安裝、重複安裝、dry-run、下載失敗與移除；`check.mk` 的 BLOCKED 與零測試防護也實際執行過。七個指令檔的內容整理自前四篇，尚未在真實的 Go＋React 專案上完整演練；第一次使用請從只讀的盤點開始。
+
+## 安裝
+
+在專案的 Git 根目錄執行。先看它會寫入什麼：
+
+```bash
+curl -fsSL https://trapsesoul.github.io/sutra-sutra/kits/ai-coding-runbook/install.sh | sh -s -- --dry-run
+```
+
+確認後安裝：
+
+```bash
+curl -fsSL https://trapsesoul.github.io/sutra-sutra/kits/ai-coding-runbook/install.sh | sh
+```
+
+不想把網路腳本直接接進 shell，可以先[下載 install.sh](/sutra-sutra/kits/ai-coding-runbook/install.sh) 讀過再執行。它的行為：
+
+- 只新增檔案。同名檔案已存在就跳過，除非加 `--force`。
+- 全部下載成功才開始寫入，不會裝到一半。
+- 不安裝依賴、不改 Makefile、`package.json`、CI 或任何程式碼。
+- `--uninstall` 只移除內容與套件完全相同的指令檔；你改過的檔案與 `docs/ai-runbook/` 會保留。
+
+安裝後多出這些檔案：
+
+```text
+.claude/commands/
+  runbook-audit.md          盤點現況（只讀）
+  runbook-setup.md          補齊檢查入口與樣板
+  runbook-task.md           用 runbook 流程做一個功能
+  runbook-review-go.md      審查 Go 交易、冪等與併發
+  runbook-review-react.md   審查 React 提交狀態與恢復
+  runbook-review-pr.md      獨立審查 PR
+  runbook-tune.md           把重複的提醒變成機器檢查
+docs/ai-runbook/templates/
+  spec.md  baseline.md  pr-evidence.md  feature-map.yaml  check.mk
+```
+
+在 Claude Code 中，它們就是 `/runbook-audit` 等斜線指令。使用其他代理時，指令檔只是一般的 Markdown，請它「依 `.claude/commands/runbook-audit.md` 的內容執行」即可。
+
+## 設置：三步
+
+### 1. 盤點（不改任何程式）
+
+```text
+/runbook-audit
+```
+
+代理會辨識專案實際使用的技術、只執行**已經存在**的檢查指令，並產生兩份文件：
+
+- `docs/ai-runbook/baseline.md`：目前 commit 上，哪些檢查通過、哪些原本就失敗、哪些跑不起來。
+- `docs/ai-runbook/audit.md`：對照檢查表的差距報告、建議補齊順序，以及「需要人決定的事」。
+
+對應總篇的 Step 2：先量現況，避免把舊問題當成新成果。這一步值得人親自讀過報告再往下走。
+
+### 2. 補齊
+
+```text
+/runbook-setup
+```
+
+也可以一次只做一項：
+
+```text
+/runbook-setup check-entry
+```
+
+| 項目 | 做什麼 | 對應總篇 |
+| --- | --- | --- |
+| `check-entry` | 建立 `make check`、`make integration`、`make e2e` 或等價入口 | Step 5 |
+| `ci` | 讓 CI 呼叫同一組入口，失敗時保留 report 與 trace | Step 5 |
+| `lint` | 加入缺少的 lint 與模組依賴限制 | Step 3 |
+| `templates` | 規格樣板、PR 樣板（Summary／Evidence／Review／Merge Danger）、feature map | Step 1、6、7 與 PR 審查篇 |
+| `agent-rules` | 在 `AGENTS.md`／`CLAUDE.md` 提出新增段落 | — |
+
+指令檔為代理定下幾條約束：沿用既有工具而不取代；一項一個 commit；不為了變綠而關規則或刪測試；新檢查在現有程式碼上失敗時回報清單、交給人決定。要新增依賴、更動 CI 必要檢查或改 schema 時，會先停下來問。
+
+`check.mk` 示範了兩件容易被忽略的事：缺少測試資料庫設定時以 `BLOCKED` 與非零 exit code 結束；整合測試入口在**一個整合測試都沒有**時失敗，而不是印出 `no test files` 後回傳成功。
+
+### 3. 用一個功能試跑
+
+```text
+/runbook-task 使用者可以取消尚未出貨的訂單
+```
+
+這是總篇結尾那段「可直接貼給 AI 的工作指令」的指令版：先寫可驗收的規格，確認基線，打通最小端到端流程，再補失敗分支，最後交付「驗收條件 → 證據」對照，狀態只用 PASS、FAIL、BLOCKED、NOT RUN。
+
+總篇的建議不變：**先選一個小功能就好。**
+
+## 調校：四個指令
+
+設置完成後，Runbook 靠調校持續變得有用。
+
+### 審查既有的寫入路徑
+
+```text
+/runbook-review-go POST /api/orders
+/runbook-review-react CreateOrderForm
+```
+
+兩個指令把深入篇濃縮成檢查表，預設只審查、不修改：
+
+- **Go**：交易是否只有一個擁有者、去重是否由資料庫唯一約束保證、Read Committed 下衝突後是否以另一個 statement 讀取、`Commit` 回傳錯誤是否被當成結果未知、重試與期限是否一起設計，以及真實資料庫測試是否涵蓋關鍵時序。
+- **React**：是否有 `unknown` 狀態、key 是否屬於一次意圖而非一次 fetch、重試是否使用原 body、重新整理後能否恢復、舊回應能否覆寫目前畫面，以及是否有「後端已提交但回應遺失」的真實 E2E。
+
+每一項都要附檔案行號或測試輸出；讀不到證據就寫「無法判定」，不推測成立。契約沒有定義的行為會列為「需要人決定」，而不是從實作反推。
+
+這兩份檢查表以訂單建立為原型，但適用於任何「不能重複執行」的寫入操作。專案沒有這類操作時，不必使用。
+
+### 獨立審查 PR
+
+```text
+/runbook-review-pr 128
+```
+
+對應 [PR 審查篇](/sutra-sutra/posts/ai-coding-runbook-pr-review/)三層煞車中的第二層。請在**另一個**代理工作階段執行，不要讓寫程式的那個工作階段審自己。它會：
+
+- 固定審查的 commit，自己重跑檢查入口，並找出被刪除、跳過或放寬的測試與規則。
+- 分辨測試守住的是對外承諾，還是只把實作再寫一遍。
+- 逐項核對聲稱與證據是否對得上、是否對應同一個版本。
+- 以可逆性、爆炸半徑、可觀察性與恢復路徑評估風險，而不是看 diff 行數。
+
+它的結論只有三種：可交給人類做最後判斷、需要修改後重審、資訊不足。它不 approve、不合併；API 契約、資料模型、產品行為與風險承擔的決定，會列為「必須由人決定的事」。
+
+### 把重複的提醒變成檢查
+
+```text
+/runbook-tune 元件直接呼叫 fetch，沒有經過 API 層
+```
+
+對應總篇最後的回饋迴路，也是 PR 審查篇說的「同一句 Review 意見，不要永遠靠人再說一次」。代理會先確認問題真的重複發生，再依序考慮：能否用 API 或型別設計消除、能否用 lint 擋下、能否用回歸測試偵測，最後才是文字規則。
+
+它要求**先看到新檢查在問題實例上失敗**，才能宣稱有效；保障生效後，回頭縮短 `AGENTS.md` 裡對應的提醒。
+
+不帶參數執行時，它會檢視規則文件與近期的修正紀錄，列出被提醒過不只一次的事項讓你挑選。
+
+## 建議的導入節奏
+
+1. **第一天：**安裝、`/runbook-audit`，讀報告。
+2. **第一週：**`/runbook-setup check-entry` 與 `ci`。只要人與 CI 開始使用同一個入口，就已經有收穫。
+3. **下一個功能：**用 `/runbook-task` 做，在 PR 使用樣板，再由另一個工作階段執行 `/runbook-review-pr`。
+4. **有高代價寫入路徑時：**跑一次 `/runbook-review-go` 與 `/runbook-review-react`。
+5. **之後：**同一個錯誤出現第二次，就執行 `/runbook-tune`。
+
+指令檔是放在你專案裡的純文字，應該隨專案修改：刪掉不適用的檢查項、補上團隊自己的限制，並把它們一起送進 code review。
+
+## 套件內容
+
+- [install.sh](/sutra-sutra/kits/ai-coding-runbook/install.sh)
+- 指令：[runbook-audit](/sutra-sutra/kits/ai-coding-runbook/commands/runbook-audit.md) · [runbook-setup](/sutra-sutra/kits/ai-coding-runbook/commands/runbook-setup.md) · [runbook-task](/sutra-sutra/kits/ai-coding-runbook/commands/runbook-task.md) · [runbook-review-go](/sutra-sutra/kits/ai-coding-runbook/commands/runbook-review-go.md) · [runbook-review-react](/sutra-sutra/kits/ai-coding-runbook/commands/runbook-review-react.md) · [runbook-review-pr](/sutra-sutra/kits/ai-coding-runbook/commands/runbook-review-pr.md) · [runbook-tune](/sutra-sutra/kits/ai-coding-runbook/commands/runbook-tune.md)
+- 樣板：[spec.md](/sutra-sutra/kits/ai-coding-runbook/templates/spec.md) · [baseline.md](/sutra-sutra/kits/ai-coding-runbook/templates/baseline.md) · [pr-evidence.md](/sutra-sutra/kits/ai-coding-runbook/templates/pr-evidence.md) · [feature-map.yaml](/sutra-sutra/kits/ai-coding-runbook/templates/feature-map.yaml) · [check.mk](/sutra-sutra/kits/ai-coding-runbook/templates/check.mk)
+
+---
+
+系列導覽：[總篇](/sutra-sutra/posts/ai-coding-runbook-go-react/) · [Go 深入篇](/sutra-sutra/posts/ai-coding-runbook-go-deep-dive/) · [React 深入篇](/sutra-sutra/posts/ai-coding-runbook-react-deep-dive/) · [PR 審查篇](/sutra-sutra/posts/ai-coding-runbook-pr-review/)

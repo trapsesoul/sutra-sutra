@@ -161,5 +161,6 @@ AI 加快的是產出；團隊要設計的，是讓速度不會耗盡判斷力�
 2. [Go 深入篇：交易、併發與冪等恢復](/sutra-sutra/posts/ai-coding-runbook-go-deep-dive/)
 3. [React 深入篇：未知結果與安全恢復](/sutra-sutra/posts/ai-coding-runbook-react-deep-dive/)
 4. 本篇：PR 洪水的三層煞車。
+5. [套用篇：一行指令裝進現有專案](/sutra-sutra/posts/ai-coding-runbook-apply/)
 
 來源入口：[EP412 影片](https://www.youtube.com/watch?v=T-5FW3KRpgI) · [Matt Pocock skills repository](https://github.com/mattpocock/skills)。本文的三層流程、模板與 Go／React 情境為整理與延伸建議；工具與 skill 內容請以使用時的實際版本為準。

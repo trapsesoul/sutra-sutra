@@ -434,3 +434,5 @@ React 的品質不只在元件是否乾淨，也在不確定性發生時，畫�
 
 
 延伸閱讀：[系列第四篇：PR 洪水的三層煞車](/sutra-sutra/posts/ai-coding-runbook-pr-review/)——用自動檢查、AI Review 與風險導向的人類審查，接住大量程式產出。
+
+套用到現有專案：[套用篇：一行指令裝進現有專案](/sutra-sutra/posts/ai-coding-runbook-apply/)——把整個系列裝成代理指令與樣板。
