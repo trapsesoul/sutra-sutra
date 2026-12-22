@@ -5,6 +5,10 @@ pubDate: 2026-12-23
 tags: ["ai", "react", "typescript", "testing", "playwright", "workflow"]
 ---
 
+![漫畫：網路回應中斷時，畫面保留未知狀態並安全找回原訂單。](/sutra-sutra/images/ai-coding-runbook/react-cover.webp)
+
+*封面使用 OpenAI 生成，呈現網路回應中斷時，畫面保留未知狀態並安全找回原訂單。*
+
 使用者按下「建立訂單」，轉圈幾秒，畫面顯示「失敗，請再試一次」。
 
 後端真的失敗了嗎？
@@ -427,3 +431,6 @@ React 的品質不只在元件是否乾淨，也在不確定性發生時，畫�
 ---
 
 系列導覽：[總篇：Go × React 可驗收開發 Runbook](/sutra-sutra/posts/ai-coding-runbook-go-react/) · [Go 深入篇](/sutra-sutra/posts/ai-coding-runbook-go-deep-dive/)
+
+
+延伸閱讀：[系列第四篇：PR 洪水的三層煞車](/sutra-sutra/posts/ai-coding-runbook-pr-review/)——用自動檢查、AI Review 與風險導向的人類審查，接住大量程式產出。

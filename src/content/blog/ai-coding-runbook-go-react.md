@@ -362,3 +362,6 @@ schema 變更先確認新舊程式相容性。**回退程式版本，不等於�
 
 - [Go 深入篇：交易、併發與冪等恢復](/sutra-sutra/posts/ai-coding-runbook-go-deep-dive/)
 - [React 深入篇：未知結果、操作恢復與端對端驗證](/sutra-sutra/posts/ai-coding-runbook-react-deep-dive/)
+
+
+延伸閱讀：[系列第四篇：PR 洪水的三層煞車](/sutra-sutra/posts/ai-coding-runbook-pr-review/)——用自動檢查、AI Review 與風險導向的人類審查，接住大量程式產出。

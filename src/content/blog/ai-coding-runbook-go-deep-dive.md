@@ -5,6 +5,10 @@ pubDate: 2026-12-23
 tags: ["ai", "go", "postgresql", "testing", "architecture", "runbook"]
 ---
 
+![漫畫：多次重試通過冪等關卡，資料庫只保留一張訂單。](/sutra-sutra/images/ai-coding-runbook/go-cover.webp)
+
+*封面使用 OpenAI 生成，呈現多次重試通過冪等關卡，資料庫只保留一張訂單。*
+
 [總篇](/sutra-sutra/posts/ai-coding-runbook-go-react/)提出一條開發流程：先定義驗收，再讓 AI 實作，用測試與操作證據交付。[React 深入篇](/sutra-sutra/posts/ai-coding-runbook-react-deep-dive/)處理使用者看見的提交狀態；這篇追進後端最容易被一句「已加 transaction」帶過的部分。
 
 情境不變：React 呼叫 Go API，在 PostgreSQL 建立訂單；**不包含付款與庫存預扣**。網路可能斷線、請求可能重送、服務可能有多個副本。
@@ -329,3 +333,6 @@ go test -tags=integration -count=1 ./internal/order/...
 把這些答案放進 schema、交易邊界、錯誤契約與可控制時序的測試，AI 才有可遵守、可驗證的工作環境。
 
 總篇的 Runbook 在這裡變得具體：不是要求 AI「注意一致性」，而是要求它拿出足以讓別人重現一致性的證據。
+
+
+延伸閱讀：[系列第四篇：PR 洪水的三層煞車](/sutra-sutra/posts/ai-coding-runbook-pr-review/)——用自動檢查、AI Review 與風險導向的人類審查，接住大量程式產出。
