@@ -165,6 +165,34 @@ docs/ai-runbook/templates/
 
 不帶參數執行時，它會檢視規則文件與近期的修正紀錄，列出被提醒過不只一次的事項讓你挑選。
 
+## 指令的使用順序
+
+只有前兩個是硬性順序，其餘按情況取用。
+
+```text
+audit → setup ─┬→ task → review-pr ─┐
+               │    ↑                │
+               │    └── 下一個功能 ──┘
+               │
+               ├ test-plan       （功能前，或測試品質有疑慮時）
+               ├ review-go/react （有高風險寫入路徑時）
+               └ tune            （同一問題第二次出現時）
+```
+
+| 指令 | 何時執行 | 順序 |
+| --- | --- | --- |
+| `/runbook-audit` | 一開始，以及專案有大幅變動之後 | 必須最先 |
+| `/runbook-setup` | 盤點之後；它依差距報告補齊，找不到報告時會先回頭盤點 | 必須在 audit 之後 |
+| `/runbook-task` | 每個功能 | 每輪循環的開頭 |
+| `/runbook-review-pr` | 功能完成、開 PR 之後，在另一個工作階段 | 接在 task 之後 |
+| `/runbook-test-plan` | 做功能前先規劃測試，或檢討既有模組 | 選用 |
+| `/runbook-review-go`、`/runbook-review-react` | 有不能重複執行的寫入路徑時 | 選用 |
+| `/runbook-tune` | 同一個錯誤或 review 意見出現第二次 | 由事件觸發 |
+
+`/runbook-task` 的流程已內含測試規劃的原則，並把兩份寫入路徑檢查表當作自我檢查；小功能不必另外執行那三個指令。
+
+跳過設置直接使用 `/runbook-task` 也可以，只是專案沒有單一檢查入口時，交付的證據會比較零散。
+
 ## 建議的導入節奏
 
 1. **第一天：**安裝、`/runbook-audit`，讀報告。
