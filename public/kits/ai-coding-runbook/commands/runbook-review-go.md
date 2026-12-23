@@ -108,3 +108,13 @@ go test -tags=integration -count=1 <套件路徑>
 ## 需要人決定
 ## 未涵蓋的範圍
 ```
+
+## 9. 記錄完成
+
+審查確實完成（每一項都有判定與依據）後執行：
+
+```bash
+sh .claude/hooks/runbook.sh mark review-go
+```
+
+這會把審查結果綁定到目前的檔案內容，push 關卡才會放行；相關檔案再被修改時紀錄自動失效，需要重新審查。腳本不存在時略過這一步。

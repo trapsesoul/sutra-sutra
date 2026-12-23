@@ -1,9 +1,15 @@
-# 檢查入口參考片段。請依實際目錄、套件管理器與既有 scripts 調整後，
+# 三層檢查入口的參考片段。請依實際目錄、套件管理器與既有 scripts 調整後，
 # 併入專案既有的 Makefile；不要原封不動覆蓋。
 #
-#   make check        快速層：每次修改後、CI 必跑
-#   make integration  深度層：race detector 與真實資料庫整合測試
-#   make e2e          深度層：Playwright 端對端
+#   make lint-fast    commit 層：靜態檢查，不啟動服務，目標 30 秒內
+#   make check        push 層：lint-fast＋單元測試＋build
+#   make integration  deep 層：race detector 與真實資料庫整合測試
+#   make e2e          deep 層：Playwright 端對端
+#
+# 對應 docs/ai-runbook/checks.conf：
+#   commit=make lint-fast
+#   push=make check
+#   deep=make integration
 #
 # 任何一步失敗都回傳非零。缺少必要環境時回傳 2 並印出 BLOCKED，不可顯示為通過。
 
@@ -12,17 +18,16 @@ FRONTEND_DIR ?= frontend
 NPM ?= npm
 INTEGRATION_PKGS ?= ./...
 
-.PHONY: check check-go check-web integration e2e
+.PHONY: lint-fast check integration e2e
 
-check: check-go check-web
-
-check-go:
+lint-fast:
+	@test -z "$$(cd $(BACKEND_DIR) && gofmt -l .)" || { echo "gofmt 未通過："; cd $(BACKEND_DIR) && gofmt -l .; exit 1; }
 	cd $(BACKEND_DIR) && go vet ./...
-	cd $(BACKEND_DIR) && go test ./...
-
-check-web:
 	cd $(FRONTEND_DIR) && $(NPM) run typecheck
 	cd $(FRONTEND_DIR) && $(NPM) run lint
+
+check: lint-fast
+	cd $(BACKEND_DIR) && go test ./...
 	cd $(FRONTEND_DIR) && $(NPM) run test:ci
 	cd $(FRONTEND_DIR) && $(NPM) run build
 

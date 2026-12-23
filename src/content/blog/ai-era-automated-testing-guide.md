@@ -244,7 +244,7 @@ AI 降低了產生測試程式的成本，沒有消除判斷「應該測什麼�
 
 **好的自動化測試，不是讓我們敢說「全部都沒問題」，而是讓我們知道：哪些風險已有證據，哪些仍要承擔。**
 
-套用到現有專案：[套用篇：一行指令裝進現有專案](/sutra-sutra/posts/ai-coding-runbook-apply/)提供 `/runbook-test-plan` 指令，把本文的選擇原則變成代理可執行的流程。
+套用到現有專案：[套用篇：把 commit 與 push 前的檢查變成自動關卡](/sutra-sutra/posts/ai-coding-runbook-apply/)說明哪些檢查適合放在 commit 與 push 之前，並提供可安裝的關卡。
 
 ## 參考資料
 

@@ -366,4 +366,4 @@ schema 變更先確認新舊程式相容性。**回退程式版本，不等於�
 
 延伸閱讀：[系列第四篇：PR 洪水的三層煞車](/sutra-sutra/posts/ai-coding-runbook-pr-review/)——用自動檢查、AI Review 與風險導向的人類審查，接住大量程式產出。
 
-套用到現有專案：[套用篇：一行指令裝進現有專案](/sutra-sutra/posts/ai-coding-runbook-apply/)——把整個系列裝成代理指令與樣板。
+套用到現有專案：[套用篇：把 commit 與 push 前的檢查變成自動關卡](/sutra-sutra/posts/ai-coding-runbook-apply/)——把系列中能由機器強制的部分裝進專案。
