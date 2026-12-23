@@ -1,0 +1,39 @@
+# 檢查入口參考片段。請依實際目錄、套件管理器與既有 scripts 調整後，
+# 併入專案既有的 Makefile；不要原封不動覆蓋。
+#
+#   make check        快速層：每次修改後、CI 必跑
+#   make integration  深度層：race detector 與真實資料庫整合測試
+#   make e2e          深度層：Playwright 端對端
+#
+# 任何一步失敗都回傳非零。缺少必要環境時回傳 2 並印出 BLOCKED，不可顯示為通過。
+
+BACKEND_DIR ?= backend
+FRONTEND_DIR ?= frontend
+NPM ?= npm
+INTEGRATION_PKGS ?= ./...
+
+.PHONY: check check-go check-web integration e2e
+
+check: check-go check-web
+
+check-go:
+	cd $(BACKEND_DIR) && go vet ./...
+	cd $(BACKEND_DIR) && go test ./...
+
+check-web:
+	cd $(FRONTEND_DIR) && $(NPM) run typecheck
+	cd $(FRONTEND_DIR) && $(NPM) run lint
+	cd $(FRONTEND_DIR) && $(NPM) run test:ci
+	cd $(FRONTEND_DIR) && $(NPM) run build
+
+integration:
+	@test -n "$$TEST_DATABASE_URL" || { echo "BLOCKED: 未設定 TEST_DATABASE_URL（需要隔離的測試資料庫）"; exit 2; }
+	cd $(BACKEND_DIR) && go test -race ./...
+	@# 零測試防護：整合測試檔須以 //go:build integration 標記，且測試名稱以 TestIntegration 開頭。
+	@cd $(BACKEND_DIR) && go test -tags=integration -list '^TestIntegration' $(INTEGRATION_PKGS) | grep -q '^TestIntegration' \
+		|| { echo "BLOCKED: 找不到任何整合測試（TestIntegration*）"; exit 2; }
+	cd $(BACKEND_DIR) && go test -tags=integration -count=1 -run '^TestIntegration' $(INTEGRATION_PKGS)
+
+e2e:
+	@test -n "$$E2E_BASE_URL" || { echo "BLOCKED: 未設定 E2E_BASE_URL（需要已啟動的前後端與測試資料庫）"; exit 2; }
+	cd $(FRONTEND_DIR) && $(NPM) run test:e2e
