@@ -1,18 +1,18 @@
 ---
 title: "AI Coding Runbook・套用篇：一行指令裝進現有專案"
-description: "把 AI Coding Runbook 系列四篇整理成可安裝的指令套件：盤點現況、補齊檢查入口、審查交易與提交流程、獨立審查 PR，再把重複的提醒變成機器檢查。"
+description: "把 AI Coding Runbook 系列與自動化測試指南整理成可安裝的指令套件：盤點現況、補齊檢查入口、依風險挑選測試、審查交易與提交流程、獨立審查 PR，再把重複的提醒變成機器檢查。"
 pubDate: 2026-12-23
 tags: ["ai", "agent", "workflow", "go", "react", "runbook"]
 ---
 
-[總篇](/sutra-sutra/posts/ai-coding-runbook-go-react/)、[Go 深入篇](/sutra-sutra/posts/ai-coding-runbook-go-deep-dive/)、[React 深入篇](/sutra-sutra/posts/ai-coding-runbook-react-deep-dive/)與 [PR 審查篇](/sutra-sutra/posts/ai-coding-runbook-pr-review/)講的是做法。這篇把它們變成可以裝進**現有專案**的東西：七個代理指令與五份樣板。
+[總篇](/sutra-sutra/posts/ai-coding-runbook-go-react/)、[Go 深入篇](/sutra-sutra/posts/ai-coding-runbook-go-deep-dive/)、[React 深入篇](/sutra-sutra/posts/ai-coding-runbook-react-deep-dive/)、[PR 審查篇](/sutra-sutra/posts/ai-coding-runbook-pr-review/)與[自動化測試指南](/sutra-sutra/posts/ai-era-automated-testing-guide/)講的是做法。這篇把它們變成可以裝進**現有專案**的東西：八個代理指令與五份樣板。
 
 先說清楚它是什麼：
 
 - 它**不是**會自動改好專案的腳本。每個專案的目錄、工具鏈與 CI 都不同，直接覆蓋只會製造第二套平行設定。
 - 安裝指令只做一件事：把指令檔與樣板放進專案。真正的設置與調校，由你的 AI 代理依指令檔讀懂專案後逐項進行，每一步都有驗證與停止條件。
 
-**驗證界線：**安裝器已在測試用的 Git 專案實際跑過安裝、重複安裝、dry-run、下載失敗與移除；`check.mk` 的 BLOCKED 與零測試防護也實際執行過。七個指令檔的內容整理自前四篇，尚未在真實的 Go＋React 專案上完整演練；第一次使用請從只讀的盤點開始。
+**驗證界線：**安裝器已在測試用的 Git 專案實際跑過安裝、重複安裝、dry-run、下載失敗與移除；`check.mk` 的 BLOCKED 與零測試防護也實際執行過。八個指令檔的內容整理自上述五篇，尚未在真實的 Go＋React 專案上完整演練；第一次使用請從只讀的盤點開始。
 
 ## 安裝
 
@@ -42,6 +42,7 @@ curl -fsSL https://trapsesoul.github.io/sutra-sutra/kits/ai-coding-runbook/insta
   runbook-audit.md          盤點現況（只讀）
   runbook-setup.md          補齊檢查入口與樣板
   runbook-task.md           用 runbook 流程做一個功能
+  runbook-test-plan.md      依風險挑選測試組合
   runbook-review-go.md      審查 Go 交易、冪等與併發
   runbook-review-react.md   審查 React 提交狀態與恢復
   runbook-review-pr.md      獨立審查 PR
@@ -101,9 +102,25 @@ docs/ai-runbook/templates/
 
 總篇的建議不變：**先選一個小功能就好。**
 
-## 調校：四個指令
+## 調校：五個指令
 
 設置完成後，Runbook 靠調校持續變得有用。
+
+### 依風險挑選測試
+
+```text
+/runbook-test-plan internal/order
+```
+
+對應[自動化測試指南](/sutra-sutra/posts/ai-era-automated-testing-guide/)。給它一個業務承諾、功能或既有模組，它會先產出計畫，不直接大量生成測試：
+
+- 從規格與領域規則列出承諾，每個預期值都要有**獨立來源**；只能從實作推導的部分標為「推測」，交給人確認。
+- 為每個風險挑選最小、但仍保留真實失敗機制的層級，並寫明該層級**不能證明什麼**。
+- 指出既有測試的問題：重要依賴被 mock 掉、只鎖住實作形狀、名稱與實際範圍不符。
+- 要求證明辨識力：先重現失敗，或暫時植入代表性缺陷確認測試會變紅。
+- 把每項測試排進 PR、發布前、排程或部署後四個時機。
+
+產品本身包含模型或 Agent 時，會多一節 eval 的規劃；否則註明不適用並略過。
 
 ### 審查既有的寫入路徑
 
@@ -153,17 +170,18 @@ docs/ai-runbook/templates/
 1. **第一天：**安裝、`/runbook-audit`，讀報告。
 2. **第一週：**`/runbook-setup check-entry` 與 `ci`。只要人與 CI 開始使用同一個入口，就已經有收穫。
 3. **下一個功能：**用 `/runbook-task` 做，在 PR 使用樣板，再由另一個工作階段執行 `/runbook-review-pr`。
-4. **有高代價寫入路徑時：**跑一次 `/runbook-review-go` 與 `/runbook-review-react`。
-5. **之後：**同一個錯誤出現第二次，就執行 `/runbook-tune`。
+4. **測試很多卻仍常漏錯時：**對最核心的模組執行 `/runbook-test-plan`。
+5. **有高代價寫入路徑時：**跑一次 `/runbook-review-go` 與 `/runbook-review-react`。
+6. **之後：**同一個錯誤出現第二次，就執行 `/runbook-tune`。
 
 指令檔是放在你專案裡的純文字，應該隨專案修改：刪掉不適用的檢查項、補上團隊自己的限制，並把它們一起送進 code review。
 
 ## 套件內容
 
 - [install.sh](/sutra-sutra/kits/ai-coding-runbook/install.sh)
-- 指令：[runbook-audit](/sutra-sutra/kits/ai-coding-runbook/commands/runbook-audit.md) · [runbook-setup](/sutra-sutra/kits/ai-coding-runbook/commands/runbook-setup.md) · [runbook-task](/sutra-sutra/kits/ai-coding-runbook/commands/runbook-task.md) · [runbook-review-go](/sutra-sutra/kits/ai-coding-runbook/commands/runbook-review-go.md) · [runbook-review-react](/sutra-sutra/kits/ai-coding-runbook/commands/runbook-review-react.md) · [runbook-review-pr](/sutra-sutra/kits/ai-coding-runbook/commands/runbook-review-pr.md) · [runbook-tune](/sutra-sutra/kits/ai-coding-runbook/commands/runbook-tune.md)
+- 指令：[runbook-audit](/sutra-sutra/kits/ai-coding-runbook/commands/runbook-audit.md) · [runbook-setup](/sutra-sutra/kits/ai-coding-runbook/commands/runbook-setup.md) · [runbook-task](/sutra-sutra/kits/ai-coding-runbook/commands/runbook-task.md) · [runbook-test-plan](/sutra-sutra/kits/ai-coding-runbook/commands/runbook-test-plan.md) · [runbook-review-go](/sutra-sutra/kits/ai-coding-runbook/commands/runbook-review-go.md) · [runbook-review-react](/sutra-sutra/kits/ai-coding-runbook/commands/runbook-review-react.md) · [runbook-review-pr](/sutra-sutra/kits/ai-coding-runbook/commands/runbook-review-pr.md) · [runbook-tune](/sutra-sutra/kits/ai-coding-runbook/commands/runbook-tune.md)
 - 樣板：[spec.md](/sutra-sutra/kits/ai-coding-runbook/templates/spec.md) · [baseline.md](/sutra-sutra/kits/ai-coding-runbook/templates/baseline.md) · [pr-evidence.md](/sutra-sutra/kits/ai-coding-runbook/templates/pr-evidence.md) · [feature-map.yaml](/sutra-sutra/kits/ai-coding-runbook/templates/feature-map.yaml) · [check.mk](/sutra-sutra/kits/ai-coding-runbook/templates/check.mk)
 
 ---
 
-系列導覽：[總篇](/sutra-sutra/posts/ai-coding-runbook-go-react/) · [Go 深入篇](/sutra-sutra/posts/ai-coding-runbook-go-deep-dive/) · [React 深入篇](/sutra-sutra/posts/ai-coding-runbook-react-deep-dive/) · [PR 審查篇](/sutra-sutra/posts/ai-coding-runbook-pr-review/)
+系列導覽：[總篇](/sutra-sutra/posts/ai-coding-runbook-go-react/) · [Go 深入篇](/sutra-sutra/posts/ai-coding-runbook-go-deep-dive/) · [React 深入篇](/sutra-sutra/posts/ai-coding-runbook-react-deep-dive/) · [PR 審查篇](/sutra-sutra/posts/ai-coding-runbook-pr-review/) · [自動化測試指南](/sutra-sutra/posts/ai-era-automated-testing-guide/)

@@ -46,6 +46,12 @@ argument-hint: "[可選：只盤點的子目錄]"
 - [ ] 整合測試連到真實資料庫並套用真正的 migration（不是只有 mock repository）。
 - [ ] E2E 能在隔離環境啟動前後端與資料庫，並以 readiness check 等待，而非固定 sleep。
 - [ ] 失敗時保留 trace／report。
+- [ ] 依賴語意重要的地方（交易、唯一約束、queue、cache）沒有全部被 mock 或以其他資料庫代替。
+- [ ] 前後端或多服務獨立發布時，有契約檢查。
+- [ ] Schema 變更有以既有資料驗證的 migration 測試。
+- [ ] Flaky test 有 owner 與處理方式，不是靠重跑變綠。
+- [ ] 深度檢查（fuzz、mutation、負載）有明確的執行時機，或已註明不適用。
+- [ ] 產品含模型或 Agent 時：有與確定性測試分開的 eval，且不可逆操作由應用層限制。
 
 **流程樣板**
 - [ ] 需求規格有固定位置與「驗收條件」格式。

@@ -37,6 +37,7 @@ commands/runbook-audit.md:.claude/commands/runbook-audit.md
 commands/runbook-setup.md:.claude/commands/runbook-setup.md
 commands/runbook-task.md:.claude/commands/runbook-task.md
 commands/runbook-tune.md:.claude/commands/runbook-tune.md
+commands/runbook-test-plan.md:.claude/commands/runbook-test-plan.md
 commands/runbook-review-go.md:.claude/commands/runbook-review-go.md
 commands/runbook-review-react.md:.claude/commands/runbook-review-react.md
 commands/runbook-review-pr.md:.claude/commands/runbook-review-pr.md
@@ -116,6 +117,7 @@ cat <<'NEXT'
   /runbook-audit                 盤點現況，產生差距報告（不改程式）
   /runbook-setup                 依報告逐項補齊檢查入口與樣板
   /runbook-task <需求>           用 runbook 流程做一個功能
+  /runbook-test-plan <承諾或模組> 依風險挑選測試組合並檢查辨識力
   /runbook-review-go <寫入路徑>  審查 Go 交易、冪等與併發
   /runbook-review-react <流程>   審查 React 提交狀態與恢復
   /runbook-review-pr [PR 或分支] 獨立審查 PR：證據、可逆性與爆炸半徑
