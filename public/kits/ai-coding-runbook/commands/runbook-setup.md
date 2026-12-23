@@ -1,6 +1,6 @@
 ---
 description: 依差距報告，逐項為現有專案補齊檢查入口、限制與樣板
-argument-hint: "[可選：只處理的項目，例如 check-entry、ci、templates、lint]"
+argument-hint: "[可選：只處理的項目，例如 check-entry、ci、templates、lint、hooks]"
 ---
 
 依 `docs/ai-runbook/audit.md` 為這個專案補齊 Runbook 所需的環境。本次範圍：$ARGUMENTS（空白表示依報告的建議順序全部處理）。
@@ -25,6 +25,7 @@ argument-hint: "[可選：只處理的項目，例如 check-entry、ci、templat
 2. 前端缺少的 scripts 補進 `package.json`：`typecheck`、`lint`、`test:ci`、`build`、`test:e2e`。已有等價 script 就讓入口呼叫它，不重複命名。使用 TypeScript project references 的專案用 `tsc -b` 等既有正確入口。
 3. 深度層分開：`integration`（`-race`、真實資料庫）、`e2e`。缺少必要環境變數或服務時，以非零 exit code 結束並印出 `BLOCKED: <缺什麼>`。
 4. 零測試防護：整合測試入口必須在沒有任何整合測試被執行時失敗。
+5. 把快速檢查入口的實際指令寫成一行，存入 `docs/ai-runbook/check-command`（例如 `make check`）。`/runbook` 與 Stop hook 以這個檔案判斷檢查是否通過；它必須是會回傳非零的真實檢查，不可寫成一定成功的指令。
 
 驗證：實際執行每個入口，確認 (a) 正常時回傳 0；(b) 故意讓一個測試失敗時回傳非零；(c) 拿掉資料庫設定時顯示 BLOCKED 而非通過。把三種輸出貼進 commit 說明或報告。
 
@@ -46,6 +47,26 @@ argument-hint: "[可選：只處理的項目，例如 check-entry、ci、templat
 - `docs/specs/`：複製 `docs/ai-runbook/templates/spec.md` 為 `docs/specs/_template.md`。
 - PR 樣板：把 `docs/ai-runbook/templates/pr-evidence.md` 的四個段落（Summary、Evidence、Review、Merge Danger）併入既有 `.github/pull_request_template.md`；沒有才新增。
 - Feature map：依 `docs/ai-runbook/templates/feature-map.yaml` 建立 `docs/ai-runbook/feature-map.yaml`，只填入你從路由與測試中**確認存在**的功能，其餘留空待補。
+
+### hooks：自動檢核（選用，需使用者同意）
+
+讓代理每次結束回應時自動檢核漏跑的步驟。
+
+1. 確認 `.claude/hooks/runbook-status.sh` 存在，且 `docs/ai-runbook/check-command` 已建立。
+2. 把下列 Stop hook 併入 `.claude/settings.json`，保留既有的所有設定與其他 hook；以 diff 提出並取得同意後才寫入：
+
+```json
+{
+  "hooks": {
+    "Stop": [
+      { "hooks": [ { "type": "command", "command": "sh \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/runbook-status.sh hook", "timeout": 30 } ] }
+    ]
+  }
+}
+```
+
+3. 驗證：`echo '{}' | sh .claude/hooks/runbook-status.sh hook`。沒有待辦時應無輸出；有 `check`／`review-go`／`review-react` 的 TODO 時應輸出 `{"decision":"block",...}`。
+4. 告知使用者：hook 只在這三項有 TODO 時要求代理繼續，每次停止最多攔一次；`RUNBOOK_HOOK=off` 可暫時停用；設定檔變更可能需要重新開啟工作階段才生效。
 
 ### agent-rules：代理規則文件
 

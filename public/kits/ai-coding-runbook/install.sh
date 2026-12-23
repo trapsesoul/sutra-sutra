@@ -8,6 +8,8 @@
 # 選項：
 #   --dry-run    只列出將寫入的檔案，不做任何變更
 #   --force      覆寫已存在的同名檔案
+#   --hooks      另外註冊 Stop hook：代理每次結束回應時自動檢核漏跑的步驟
+#                （只在 .claude/settings.json 不存在時建立；已存在則不修改並說明做法）
 #   --uninstall  移除本工具安裝的指令檔（docs/ai-runbook/ 保留不動）
 set -eu
 
@@ -15,13 +17,15 @@ BASE_URL="${RUNBOOK_KIT_URL:-https://trapsesoul.github.io/sutra-sutra/kits/ai-co
 DRY_RUN=0
 FORCE=0
 UNINSTALL=0
+HOOKS=0
 
 for arg in "$@"; do
   case "$arg" in
     --dry-run) DRY_RUN=1 ;;
     --force) FORCE=1 ;;
     --uninstall) UNINSTALL=1 ;;
-    *) echo "未知選項：$arg（可用：--dry-run --force --uninstall）" >&2; exit 64 ;;
+    --hooks) HOOKS=1 ;;
+    *) echo "未知選項：$arg（可用：--dry-run --force --hooks --uninstall）" >&2; exit 64 ;;
   esac
 done
 
@@ -33,6 +37,8 @@ cd "$root"
 
 # 來源路徑:安裝路徑
 FILES="
+commands/runbook.md:.claude/commands/runbook.md
+hooks/runbook-status.sh:.claude/hooks/runbook-status.sh
 commands/runbook-audit.md:.claude/commands/runbook-audit.md
 commands/runbook-setup.md:.claude/commands/runbook-setup.md
 commands/runbook-task.md:.claude/commands/runbook-task.md
@@ -67,7 +73,7 @@ if [ "$UNINSTALL" -eq 1 ]; then
     src="${pair%%:*}"
     dest="${pair#*:}"
     case "$dest" in
-      .claude/commands/*)
+      .claude/commands/*|.claude/hooks/*)
         [ -f "$dest" ] || continue
         if ! cmp -s "$tmp/$src" "$dest"; then
           echo "保留    $dest（內容與套件不同）"
@@ -81,6 +87,9 @@ if [ "$UNINSTALL" -eq 1 ]; then
     esac
   done
   echo "docs/ai-runbook/ 保留不動；確認不需要後請自行刪除。"
+  if [ -f .claude/settings.json ] && grep -q "runbook-status.sh" .claude/settings.json; then
+    echo "注意：.claude/settings.json 仍註冊了 runbook 的 Stop hook，請手動移除該段設定。"
+  fi
   exit 0
 fi
 
@@ -106,14 +115,30 @@ done
 
 echo
 if [ "$DRY_RUN" -eq 1 ]; then
+  [ "$HOOKS" -eq 1 ] && echo "將註冊  Stop hook（僅在 .claude/settings.json 不存在時建立）"
   echo "dry-run：$written 個檔案將寫入，$skipped 個跳過。未做任何變更。"
   exit 0
 fi
 
 echo "完成：寫入 $written 個，跳過 $skipped 個。"
+
+if [ "$HOOKS" -eq 1 ]; then
+  if [ ! -e .claude/settings.json ]; then
+    curl -fsSL "$BASE_URL/hooks/settings.json" -o .claude/settings.json \
+      && echo "已建立 .claude/settings.json 並註冊 Stop hook。"
+  elif grep -q "runbook-status.sh" .claude/settings.json; then
+    echo "Stop hook 已註冊，未變更 .claude/settings.json。"
+  else
+    echo ".claude/settings.json 已存在，未修改。請在 Claude Code 執行 /runbook-setup hooks，"
+    echo "由代理把 Stop hook 併入既有設定；或自行參考 $BASE_URL/hooks/settings.json"
+  fi
+fi
 cat <<'NEXT'
 
 下一步（在 Claude Code 內，於專案根目錄）：
+  /runbook [新需求]              一個指令：自動檢核該跑哪些步驟並依序補齊
+
+個別步驟：
   /runbook-audit                 盤點現況，產生差距報告（不改程式）
   /runbook-setup                 依報告逐項補齊檢查入口與樣板
   /runbook-task <需求>           用 runbook 流程做一個功能

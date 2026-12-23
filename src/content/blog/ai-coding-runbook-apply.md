@@ -5,14 +5,14 @@ pubDate: 2026-12-23
 tags: ["ai", "agent", "workflow", "go", "react", "runbook"]
 ---
 
-[總篇](/sutra-sutra/posts/ai-coding-runbook-go-react/)、[Go 深入篇](/sutra-sutra/posts/ai-coding-runbook-go-deep-dive/)、[React 深入篇](/sutra-sutra/posts/ai-coding-runbook-react-deep-dive/)、[PR 審查篇](/sutra-sutra/posts/ai-coding-runbook-pr-review/)與[自動化測試指南](/sutra-sutra/posts/ai-era-automated-testing-guide/)講的是做法。這篇把它們變成可以裝進**現有專案**的東西：八個代理指令與五份樣板。
+[總篇](/sutra-sutra/posts/ai-coding-runbook-go-react/)、[Go 深入篇](/sutra-sutra/posts/ai-coding-runbook-go-deep-dive/)、[React 深入篇](/sutra-sutra/posts/ai-coding-runbook-react-deep-dive/)、[PR 審查篇](/sutra-sutra/posts/ai-coding-runbook-pr-review/)與[自動化測試指南](/sutra-sutra/posts/ai-era-automated-testing-guide/)講的是做法。這篇把它們變成可以裝進**現有專案**的東西：一個總指令、八個步驟指令、一支狀態檢核腳本與五份樣板。
 
 先說清楚它是什麼：
 
 - 它**不是**會自動改好專案的腳本。每個專案的目錄、工具鏈與 CI 都不同，直接覆蓋只會製造第二套平行設定。
 - 安裝指令只做一件事：把指令檔與樣板放進專案。真正的設置與調校，由你的 AI 代理依指令檔讀懂專案後逐項進行，每一步都有驗證與停止條件。
 
-**驗證界線：**安裝器已在測試用的 Git 專案實際跑過安裝、重複安裝、dry-run、下載失敗與移除；`check.mk` 的 BLOCKED 與零測試防護也實際執行過。八個指令檔的內容整理自上述五篇，尚未在真實的 Go＋React 專案上完整演練；第一次使用請從只讀的盤點開始。
+**驗證界線：**安裝器已在測試用的 Git 專案實際跑過安裝、重複安裝、dry-run、下載失敗與移除；`check.mk` 的 BLOCKED 與零測試防護也實際執行過。狀態檢核腳本與 Stop hook 模式也在測試用專案實際跑過：攔截、放行、內容變更後失效、檢查失敗不記錄。九個指令檔的內容整理自上述五篇，尚未在真實的 Go＋React 專案上完整演練；第一次使用請從只讀的盤點開始。
 
 ## 安裝
 
@@ -39,6 +39,7 @@ curl -fsSL https://trapsesoul.github.io/sutra-sutra/kits/ai-coding-runbook/insta
 
 ```text
 .claude/commands/
+  runbook.md                總指令：自動檢核並依序補齊
   runbook-audit.md          盤點現況（只讀）
   runbook-setup.md          補齊檢查入口與樣板
   runbook-task.md           用 runbook 流程做一個功能
@@ -47,11 +48,64 @@ curl -fsSL https://trapsesoul.github.io/sutra-sutra/kits/ai-coding-runbook/insta
   runbook-review-react.md   審查 React 提交狀態與恢復
   runbook-review-pr.md      獨立審查 PR
   runbook-tune.md           把重複的提醒變成機器檢查
+.claude/hooks/
+  runbook-status.sh         狀態檢核（總指令與 hook 共用）
 docs/ai-runbook/templates/
   spec.md  baseline.md  pr-evidence.md  feature-map.yaml  check.mk
 ```
 
 在 Claude Code 中，它們就是 `/runbook-audit` 等斜線指令。使用其他代理時，指令檔只是一般的 Markdown，請它「依 `.claude/commands/runbook-audit.md` 的內容執行」即可。
+
+## 只記一個指令：`/runbook`
+
+不想記順序，也不想漏跑，就只用這一個：
+
+```text
+/runbook
+/runbook 使用者可以取消尚未出貨的訂單
+```
+
+不帶參數時，它檢核目前的變更並補齊漏掉的步驟；帶需求時，先做功能再檢核。
+
+判斷「該跑什麼」的不是代理的記憶，而是一支腳本 `.claude/hooks/runbook-status.sh`。它比對目前分支相對於預設分支的變更，列出每個步驟的狀態：
+
+```text
+audit         DONE  docs/ai-runbook/audit.md
+setup         DONE  檢查入口：make check
+check         TODO  程式有變更且尚未通過檢查
+spec          HINT  有程式變更但 docs/specs/ 沒有對應變更
+test-plan     DONE  本次變更含測試檔
+review-go     TODO  寫入路徑有變更：internal/order/service.go
+review-react  N/A   沒有偵測到前端提交流程變更
+review-pr     HINT  交付前需由獨立的工作階段或 subagent 審查
+```
+
+幾個設計上的選擇：
+
+- **「已完成」綁定檔案內容。**通過檢查或完成審查後再改動相關檔案，該步驟會自動回到 TODO，不會沿用修改前的綠燈。
+- **檢查由腳本執行並記錄。**`runbook-status.sh check` 執行 `docs/ai-runbook/check-command` 裡的指令，回傳 0 才記為通過；代理不能自己宣告通過。
+- **PR 審查交給獨立的 subagent。**總指令不會讓實作者審自己；無法啟動 subagent 時回報 BLOCKED，請你在另一個工作階段執行。
+- **`/runbook-tune` 不自動執行。**「同一個錯誤出現第二次」無法由腳本判斷，它只會提出建議。
+
+限制也要說清楚：寫入路徑是用關鍵字偵測的（`BeginTx`、`INSERT INTO`、`useMutation`、`method: "POST"` 等），會誤報也會漏報；審查步驟的完成紀錄由代理標記，腳本無法驗證審查品質。完成紀錄存在 `.git` 底下，不進版控、不跨機器，所以它是本機的防漏網，不能取代 CI。
+
+### 讓它自動跑：Stop hook
+
+安裝時加上 `--hooks`：
+
+```bash
+curl -fsSL https://trapsesoul.github.io/sutra-sutra/kits/ai-coding-runbook/install.sh | sh -s -- --hooks
+```
+
+之後 Claude Code 每次要結束回應時，都會先執行狀態檢核。`check`、`review-go` 或 `review-react` 有 TODO 時，代理會被要求先處理完再結束。
+
+- 每次停止最多攔一次，不會形成迴圈；代理處理不了的項目必須回報為 BLOCKED。
+- 只有 HINT 時不攔截。盤點與設置沒做也不攔，避免每次對話都被打斷。
+- hook 本身不跑測試，只做檔案比對，所以很快；真正執行檢查的是被要求繼續的代理。
+- `RUNBOOK_HOOK=off` 可暫時停用。
+- 專案已有 `.claude/settings.json` 時，安裝器不會修改它；改在 Claude Code 執行 `/runbook-setup hooks`，由代理把設定併入並讓你確認。
+
+Hook 會讓每次修改程式後的收尾變長。建議先手動用幾次 `/runbook`，確認檢查入口夠快、誤報可接受，再開啟。
 
 ## 設置：三步
 
@@ -86,6 +140,7 @@ docs/ai-runbook/templates/
 | `ci` | 讓 CI 呼叫同一組入口，失敗時保留 report 與 trace | Step 5 |
 | `lint` | 加入缺少的 lint 與模組依賴限制 | Step 3 |
 | `templates` | 規格樣板、PR 樣板（Summary／Evidence／Review／Merge Danger）、feature map | Step 1、6、7 與 PR 審查篇 |
+| `hooks` | 把 Stop hook 併入既有的 `.claude/settings.json` | — |
 | `agent-rules` | 在 `AGENTS.md`／`CLAUDE.md` 提出新增段落 | — |
 
 指令檔為代理定下幾條約束：沿用既有工具而不取代；一項一個 commit；不為了變綠而關規則或刪測試；新檢查在現有程式碼上失敗時回報清單、交給人決定。要新增依賴、更動 CI 必要檢查或改 schema 時，會先停下來問。
@@ -167,7 +222,7 @@ docs/ai-runbook/templates/
 
 ## 指令的使用順序
 
-只有前兩個是硬性順序，其餘按情況取用。
+使用 `/runbook` 時不必記這個順序，它會照下面的規則調度。分開使用時：只有前兩個是硬性順序，其餘按情況取用。
 
 ```text
 audit → setup ─┬→ task → review-pr ─┐
@@ -207,7 +262,8 @@ audit → setup ─┬→ task → review-pr ─┐
 ## 套件內容
 
 - [install.sh](/sutra-sutra/kits/ai-coding-runbook/install.sh)
-- 指令：[runbook-audit](/sutra-sutra/kits/ai-coding-runbook/commands/runbook-audit.md) · [runbook-setup](/sutra-sutra/kits/ai-coding-runbook/commands/runbook-setup.md) · [runbook-task](/sutra-sutra/kits/ai-coding-runbook/commands/runbook-task.md) · [runbook-test-plan](/sutra-sutra/kits/ai-coding-runbook/commands/runbook-test-plan.md) · [runbook-review-go](/sutra-sutra/kits/ai-coding-runbook/commands/runbook-review-go.md) · [runbook-review-react](/sutra-sutra/kits/ai-coding-runbook/commands/runbook-review-react.md) · [runbook-review-pr](/sutra-sutra/kits/ai-coding-runbook/commands/runbook-review-pr.md) · [runbook-tune](/sutra-sutra/kits/ai-coding-runbook/commands/runbook-tune.md)
+- 總指令與檢核：[runbook](/sutra-sutra/kits/ai-coding-runbook/commands/runbook.md) · [runbook-status.sh](/sutra-sutra/kits/ai-coding-runbook/hooks/runbook-status.sh) · [hook 設定](/sutra-sutra/kits/ai-coding-runbook/hooks/settings.json)
+- 步驟指令：[runbook-audit](/sutra-sutra/kits/ai-coding-runbook/commands/runbook-audit.md) · [runbook-setup](/sutra-sutra/kits/ai-coding-runbook/commands/runbook-setup.md) · [runbook-task](/sutra-sutra/kits/ai-coding-runbook/commands/runbook-task.md) · [runbook-test-plan](/sutra-sutra/kits/ai-coding-runbook/commands/runbook-test-plan.md) · [runbook-review-go](/sutra-sutra/kits/ai-coding-runbook/commands/runbook-review-go.md) · [runbook-review-react](/sutra-sutra/kits/ai-coding-runbook/commands/runbook-review-react.md) · [runbook-review-pr](/sutra-sutra/kits/ai-coding-runbook/commands/runbook-review-pr.md) · [runbook-tune](/sutra-sutra/kits/ai-coding-runbook/commands/runbook-tune.md)
 - 樣板：[spec.md](/sutra-sutra/kits/ai-coding-runbook/templates/spec.md) · [baseline.md](/sutra-sutra/kits/ai-coding-runbook/templates/baseline.md) · [pr-evidence.md](/sutra-sutra/kits/ai-coding-runbook/templates/pr-evidence.md) · [feature-map.yaml](/sutra-sutra/kits/ai-coding-runbook/templates/feature-map.yaml) · [check.mk](/sutra-sutra/kits/ai-coding-runbook/templates/check.mk)
 
 ---
