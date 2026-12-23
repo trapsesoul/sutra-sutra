@@ -7,6 +7,7 @@
 #   runbook.sh run TIER          執行某一層檢查並記錄結果；TIER = commit | push | deep
 #   runbook.sh mark STEP         記錄審查完成；STEP = review-go | review-react
 #   runbook.sh gate commit|push  關卡本體（由 git hooks 呼叫，也可手動執行）
+#   runbook.sh ready             交付檢核：全部通過、已提交、已推送才回傳 0（不受開關影響）
 #   runbook.sh hook EVENT        Claude Code hooks 入口；EVENT = session | pretool | stop
 #   runbook.sh settings          印出要併入 .claude/settings.json 的設定
 #
@@ -283,6 +284,32 @@ case "${1:-status}" in
     esac
     ;;
 
+  ready)
+    # 比 push 關卡更嚴：deep 層 BLOCKED 或未設定也不算就緒，且內容必須已推送。
+    fail=0
+    ok() { echo "✓ $*"; }
+    no() { echo "✗ $*"; fail=1; }
+    if [ ! -s "$tmp/code" ]; then no "相對於預設分支沒有程式變更，沒有可交付的內容"
+    else
+      if [ -n "$(git status --porcelain | cut -c4- | grep -E "$CODE_RE" || true)" ]; then no "有未提交或未追蹤的程式變更"; else ok "程式變更皆已提交"; fi
+      for t in commit push; do
+        if is_done "$t" "$fp_code" || { [ "$t" = commit ] && is_done push "$fp_code"; }; then ok "$t 層 PASS（目前內容）"; else no "$t 層尚未在目前內容上通過：sh $SELF run $t"; fi
+      done
+      if [ ! -s "$tmp/go_write" ]; then ok "review-go 不適用"; elif is_done review-go "$fp_go"; then ok "review-go 已完成"; else no "review-go 未完成"; fi
+      if [ ! -s "$tmp/web_write" ]; then ok "review-react 不適用"; elif is_done review-react "$fp_web"; then ok "review-react 已完成"; else no "review-react 未完成"; fi
+      if [ ! -s "$tmp/write" ]; then ok "deep 層不適用"
+      elif is_done deep "$fp_code"; then ok "deep 層 PASS（目前內容）"
+      elif [ -z "$(conf deep)" ]; then no "deep 層 NOT RUN：觸及寫入路徑或 migration，但未設定 deep="
+      else no "deep 層尚未通過（BLOCKED 不算通過）：sh $SELF run deep"; fi
+      up="$(git rev-parse -q --verify '@{upstream}' 2>/dev/null || true)"
+      if [ -z "$up" ]; then no "目前分支沒有上游，尚未推送"
+      elif [ "$up" != "$(git rev-parse HEAD)" ]; then no "HEAD 與上游不同，尚未推送最新的 commit"
+      else ok "已推送：$(git rev-parse --short HEAD)"; fi
+    fi
+    if [ "$fail" -ne 0 ]; then echo "NOT READY"; exit 1; fi
+    echo "READY commit=$(git rev-parse HEAD)"
+    ;;
+
   hook)
     enabled || exit 0
     input="$(cat 2>/dev/null || true)"
@@ -310,7 +337,7 @@ case "${1:-status}" in
     ;;
 
   *)
-    say "用法：runbook.sh [status|on|off|run TIER|mark STEP|gate commit|push|hook EVENT|settings]"
+    say "用法：runbook.sh [status|on|off|run TIER|mark STEP|gate commit|push|ready|hook EVENT|settings]"
     exit 64
     ;;
 esac

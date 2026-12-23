@@ -38,6 +38,7 @@ hooks/runbook.sh:.claude/hooks/runbook.sh
 commands/runbook.md:.claude/commands/runbook.md
 commands/runbook-audit.md:.claude/commands/runbook-audit.md
 commands/runbook-setup.md:.claude/commands/runbook-setup.md
+commands/runbook-loop.md:.claude/commands/runbook-loop.md
 commands/runbook-review-go.md:.claude/commands/runbook-review-go.md
 commands/runbook-review-react.md:.claude/commands/runbook-review-react.md
 templates/baseline.md:docs/ai-runbook/templates/baseline.md
@@ -126,6 +127,9 @@ cat <<'NEXT'
   /runbook           補齊目前變更尚未通過的檢查
   /runbook on|off    啟用或關閉自動流程（等同 sh .claude/hooks/runbook.sh on|off）
   /runbook status    查看狀態
+
+從票務開始的全自動模式：
+  /runbook-loop <票號>           實作並驗證到通過，把證據留言回票上，再轉成待測
 
 有不能重複執行的寫入路徑時：
   /runbook-review-go <路徑>      審查 Go 交易、冪等與併發

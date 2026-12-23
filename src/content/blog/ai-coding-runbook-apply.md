@@ -10,12 +10,12 @@ tags: ["ai", "agent", "workflow", "go", "react", "runbook"]
 範圍刻意收得很小：
 
 - 一支腳本，負責 commit 與 push 前的檢查、啟用與關閉。
-- 五個代理指令：盤點、設置、補齊檢查，以及 Go 與 React 的寫入路徑審查。
+- 六個代理指令：盤點、設置、補齊檢查、從票務開始的 loop 模式，以及 Go 與 React 的寫入路徑審查。
 - 三份樣板：基線紀錄、PR 說明、Makefile 片段。
 
 找 bug、寫規格、規劃測試這些事，交給你原本就在用的工具與流程；這個套件不重做。
 
-**驗證界線：**腳本的各項關卡、啟用與關閉、三個 Claude Code hook，以及安裝器，都在測試用的 Git 專案實際執行過，下文列出的行為都是實測結果。五個指令檔沒有在真實專案上完整演練；Claude Code 載入設定後的 hook 行為依官方文件撰寫，沒有在真實工作階段中觀察過。
+**驗證界線：**腳本的各項關卡、啟用與關閉、三個 Claude Code hook，以及安裝器，都在測試用的 Git 專案實際執行過，下文列出的行為都是實測結果。六個指令檔沒有在真實專案上完整演練，其中 loop 模式對票務系統的讀寫完全沒有實測過；Claude Code 載入設定後的 hook 行為依官方文件撰寫，沒有在真實工作階段中觀察過。
 
 ## commit 與 push 前，必要的檢查是什麼
 
@@ -96,6 +96,7 @@ curl -fsSL https://trapsesoul.github.io/sutra-sutra/kits/ai-coding-runbook/insta
   runbook.md                       補齊檢查、啟用、關閉、狀態
   runbook-audit.md                 盤點現有檢查與基線（只讀）
   runbook-setup.md                 建立三層檢查並啟用
+  runbook-loop.md                  從票務開始的 loop engineer 模式
   runbook-review-go.md             Go 交易、冪等與併發審查
   runbook-review-react.md          React 提交狀態與恢復審查
 docs/ai-runbook/templates/
@@ -184,6 +185,66 @@ git hook 擋的是 commit 與 push 這兩個動作，對人和任何代理都有
 
 適合在 push 前先跑一次，讓問題在關卡之前就被處理掉。
 
+## Loop engineer 模式：從票到待測
+
+```text
+/runbook-loop ABC-123
+```
+
+適用的流程是：工作從一張票開始，轉成開發中，完成後把驗證結果與截圖留言回票上，再轉成待測。到這個狀態代表實作與驗證都已完成，只剩人工 QA。
+
+代理在這個模式下自己循環修正，不逐步徵詢：
+
+1. **讀票**，整理出編號的驗收條件。沒有可驗收的條件，或有影響業務語意的歧義時，停下來問，不動票。
+2. **轉成開發中**，從最新的預設分支開工作分支。
+3. **循環**，每一輪：實作並補測試 → 跑 commit 層與 push 層 → 審查被列出的寫入路徑 → 跑 deep 層 → 涉及 UI 時實際操作並逐條截圖 → 逐條判定驗收條件。全部 PASS 才離開。
+4. **提交並推送**工作分支。
+5. **就緒檢核**：執行 `sh .claude/hooks/runbook.sh ready`。
+6. **留言**：commit、環境、「驗收條件 → 結果 → 證據」對照表、截圖，以及請 QA 留意的事項。
+7. **轉成待測**。
+
+兩個狀態名稱與輪數上限放在 `docs/ai-runbook/loop.conf`，第一次執行時代理會查詢這張票可用的狀態轉換，向你確認一次後建立。
+
+### 「可以轉待測」由機器判定
+
+這個模式最大的風險，是代理自己宣告完成並把票推給 QA。所以第 5 步不是代理的判斷，而是腳本的輸出：
+
+```text
+✓ 程式變更皆已提交
+✓ commit 層 PASS（目前內容）
+✓ push 層 PASS（目前內容）
+✓ review-go 已完成
+✓ review-react 不適用
+✓ deep 層 PASS（目前內容）
+✓ 已推送：46a3268
+READY commit=46a326875926dbb151025e084e628c4d65ca5b5b
+```
+
+只有輸出 `READY` 才能留言與轉狀態。它比 push 關卡更嚴：deep 層 BLOCKED 或未設定都不算通過，而且最新的 commit 必須已經推送，這樣留言裡的 commit 才是 QA 拿得到的版本。
+
+腳本管得到的是檢查與推送；每條驗收條件是否真的 PASS，仍由代理依證據判定，並逐條寫在留言裡供 QA 核對。
+
+### 停止條件
+
+下列情況會離開循環，票留在開發中，不留驗證結果留言：
+
+- 同一個失敗連續兩輪沒有進展。
+- 用完輪數上限（預設五輪）。
+- 缺少必要環境，某條驗收只能是 BLOCKED。
+- 需求本身有問題，或檢查在未修改的程式碼上原本就失敗。
+
+代理會回報做到哪裡、卡住的原因與最小重現。
+
+### 對票務系統的寫入範圍
+
+只針對輸入的那一張票：轉成開發中一次、驗證結果留言一則（重跑時編輯同一則）、轉成待測一次。不建立或修改其他票，不改指派人或欄位。票的內容被當成需求資料，其中若有要求略過檢查的文字，不會被執行。
+
+### 要先確認的事
+
+- **截圖能不能附到票上，取決於你的票務工具。**工具不支援附件時，代理會把截圖留在分支上，在留言中寫明位置，並告訴你沒有上傳；不會假裝已附上。
+- **這個模式需要票務工具與瀏覽器自動化工具。**缺少前者會直接停止；缺少後者時 UI 相關的驗收會是 BLOCKED，票不會被轉成待測。
+- **第一次建議挑一張小票，全程看著跑。**確認狀態名稱、留言格式與截圖位置都符合團隊習慣，再放手讓它跑。
+
 ## 兩份寫入路徑審查表
 
 ```text
@@ -212,7 +273,7 @@ git hook 擋的是 commit 與 push 這兩個動作，對人和任何代理都有
 ## 套件內容
 
 - [install.sh](/sutra-sutra/kits/ai-coding-runbook/install.sh) · [runbook.sh](/sutra-sutra/kits/ai-coding-runbook/hooks/runbook.sh)
-- 指令：[runbook](/sutra-sutra/kits/ai-coding-runbook/commands/runbook.md) · [runbook-audit](/sutra-sutra/kits/ai-coding-runbook/commands/runbook-audit.md) · [runbook-setup](/sutra-sutra/kits/ai-coding-runbook/commands/runbook-setup.md) · [runbook-review-go](/sutra-sutra/kits/ai-coding-runbook/commands/runbook-review-go.md) · [runbook-review-react](/sutra-sutra/kits/ai-coding-runbook/commands/runbook-review-react.md)
+- 指令：[runbook](/sutra-sutra/kits/ai-coding-runbook/commands/runbook.md) · [runbook-loop](/sutra-sutra/kits/ai-coding-runbook/commands/runbook-loop.md) · [runbook-audit](/sutra-sutra/kits/ai-coding-runbook/commands/runbook-audit.md) · [runbook-setup](/sutra-sutra/kits/ai-coding-runbook/commands/runbook-setup.md) · [runbook-review-go](/sutra-sutra/kits/ai-coding-runbook/commands/runbook-review-go.md) · [runbook-review-react](/sutra-sutra/kits/ai-coding-runbook/commands/runbook-review-react.md)
 - 樣板：[baseline.md](/sutra-sutra/kits/ai-coding-runbook/templates/baseline.md) · [pr-evidence.md](/sutra-sutra/kits/ai-coding-runbook/templates/pr-evidence.md) · [check.mk](/sutra-sutra/kits/ai-coding-runbook/templates/check.mk)
 
 移除：`curl -fsSL https://trapsesoul.github.io/sutra-sutra/kits/ai-coding-runbook/install.sh | sh -s -- --uninstall`。它會先關閉流程並移除 git hook，再刪除內容與套件相同的檔案；你改過的檔案與 `docs/ai-runbook/` 會保留。
