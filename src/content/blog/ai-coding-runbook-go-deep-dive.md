@@ -1,6 +1,8 @@
 ---
 title: "AI Coding Runbook・Go 深入篇：訂單冪等、交易邊界與 Commit 之後的未知"
 description: "把「重試不重複下單」拆成可驗證的 Go 與 PostgreSQL 契約：交易擁有權、Read Committed 競爭、請求正規化、Commit 結果不明、期限與真實資料庫測試。"
+series: "AI Coding Runbook"
+seriesOrder: 2
 pubDate: 2026-12-23
 tags: ["ai", "go", "postgresql", "testing", "architecture", "runbook"]
 ---

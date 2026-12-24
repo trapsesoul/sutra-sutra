@@ -1,6 +1,8 @@
 ---
 title: "React 深入篇：別把網路失敗當訂單失敗，讓 AI 寫出可恢復的提交流程"
 description: "延續 Go × React AI Coding Runbook，從未知結果、冪等操作生命週期、request ownership 到 RTL、MSW 與真實後端 Playwright 測試，建立能驗收的 React 訂單流程。"
+series: "AI Coding Runbook"
+seriesOrder: 3
 pubDate: 2026-12-23
 tags: ["ai", "react", "typescript", "testing", "playwright", "workflow"]
 ---

@@ -1,6 +1,8 @@
 ---
 title: "別只叫 AI 寫好一點：Go × React 的可驗收開發 Runbook"
 description: "從 Lauren Tan 的 All Code Is Slop (Except Mine) 延伸，以 Go、React 與 PostgreSQL 的訂單功能示範：定義驗收、建立架構限制、執行測試、操作產品，再用證據交付。"
+series: "AI Coding Runbook"
+seriesOrder: 1
 pubDate: 2026-12-23
 tags: ["ai", "agent", "workflow", "go", "react", "testing"]
 ---

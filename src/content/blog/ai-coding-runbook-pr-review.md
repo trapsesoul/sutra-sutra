@@ -1,6 +1,8 @@
 ---
 title: "PR 洪水的三層煞車：AI 寫得越快，團隊越需要設計審查"
 description: "AI Coding Runbook 第四篇：用自動檢查、獨立 AI Review 與風險導向的人類審查，接住大量 PR；把證據、可逆性與重複錯誤變成可執行的工程流程。"
+series: "AI Coding Runbook"
+seriesOrder: 4
 pubDate: 2026-12-23
 tags: ["ai", "agent", "code-review", "testing", "workflow", "runbook"]
 ---
